@@ -41,7 +41,7 @@ public class TaskController {
 
         }
     @PostMapping("/submit")//Maps HTTP POST request to http://localhost.8080/api/tasks/submit
-    public String submitDynamicTask(@org.springframework.web.bind.annotation.RequestBody TaskEntity inboundTask){
+    public String submitDynamicTask(@jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody TaskEntity inboundTask){
         System.out.println(">>> Intercepted Incoming Network JSON Payload for Task ID: " + inboundTask.getTaskId());
 
         //1. Persist the brand-new task permanently to PostgreSQL on the fly

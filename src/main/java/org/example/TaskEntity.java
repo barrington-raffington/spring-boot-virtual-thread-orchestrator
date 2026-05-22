@@ -4,6 +4,9 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Column;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 
 @Entity
 @Table (name = "tasks")
@@ -12,12 +15,16 @@ public class TaskEntity {
 
     @Id
     @Column(name = "task_id")
+    @NotBlank(message = "Task ID is a mandatory field and cannot be blank")
     private String taskId;
 
     @Column( name = "agent_type", nullable = false)
+    @NotBlank(message = "Agent type must be specificed")
     private String agentType;
 
     @Column(name = "payload_size_kb")
+    @NotNull(message = "Payload size must be provided")
+    @Min(value = 1, message = "Payload side must be at least 1 KB")
     private int payloadSizeInKb;
 
     @Column(name = "is_urgent")
