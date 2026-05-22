@@ -1,6 +1,8 @@
 package org.example;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
@@ -18,7 +20,7 @@ public class TaskController {
     }
 
     @PostMapping("/process") // Maps HTTP POST requests to http://localhost:8080/api/tasks/process
-    public String triggerOrchestrator(){
+    public String triggerOrchestrator(@Valid @RequestBody TaskEntity taskEntity){
         long startTime = System.currentTimeMillis();
 
         //1. Fetch fresh operational targets from the PostgreSQL database
