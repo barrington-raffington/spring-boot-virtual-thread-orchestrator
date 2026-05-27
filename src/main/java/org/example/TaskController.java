@@ -1,9 +1,12 @@
 package org.example;
 
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 @RestController // Tells spring boot that this class handles web API requests
@@ -11,34 +14,29 @@ import java.util.concurrent.Executors;
 
 public class TaskController {
 
+    private final ExecutorService taskExecutor;
     private final TaskRepository taskRepository;
     //Spring automatically injects our database repository via constructor dependency injection
-    public TaskController(TaskRepository taskRepository){
+    public TaskController(TaskRepository taskRepository, ExecutorService taskExecutor){
         this.taskRepository = taskRepository;
+        this.taskExecutor = taskExecutor;
+
     }
 
     @PostMapping("/process") // Maps HTTP POST requests to http://localhost:8080/api/tasks/process
-    public String triggerOrchestrator(){
-        long startTime = System.currentTimeMillis();
+    public String triggerOrchestrator(@Valid @RequestBody TaskEntity taskEntity){
 
-        //1. Fetch fresh operational targets from the PostgreSQL database
-        List<TaskEntity> dbTasks = taskRepository.findAll();
+        taskExecutor.submit(() -> {
 
-        if (dbTasks.isEmpty()){
-            return "Execution aborted: No tasks found in PostgreSQL database.";
-        }
-
-        //2. Offload the process to our lightweight virtual thread pool
-        try (var executor = Executors.newVirtualThreadPerTaskExecutor()){
-            dbTasks.forEach( task -> {
-                executor.submit(() -> simulateHeavyAgentTask(task.getTaskId()));
-            });
-        }
-
-        long endTime = System.currentTimeMillis();
-        return "Orchestration Complete. Processed " + dbTasks.size() + " tasks concurrently in "
-                + (endTime - startTime) + " ms.";
-
+            try {
+                taskRepository.save(taskEntity);
+                Thread.sleep(5000);
+                taskRepository.save(taskEntity);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        });
+            return "Task accepted and processing concurrently in the background.";
         }
     @PostMapping("/submit")//Maps HTTP POST request to http://localhost.8080/api/tasks/submit
     public String submitDynamicTask(@org.springframework.web.bind.annotation.RequestBody TaskEntity inboundTask){
@@ -63,5 +61,9 @@ public class TaskController {
             Thread.currentThread().interrupt();
         }
         System.out.println("[" + Thread.currentThread().getName() + "] -> REST Agent finished task" + taskId);
+    }
+
+    public ExecutorService getTaskExecutor() {
+        return taskExecutor;
     }
 }
